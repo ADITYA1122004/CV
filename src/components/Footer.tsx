@@ -17,7 +17,7 @@ export function Footer() {
   return (
     <footer
       className={`px-5 pt-6 pb-20 sm:px-8 sm:pb-12 ${
-        pathname === "/" ? "lg:hidden" : ""
+        pathname === "/" ? "sm:hidden" : ""
       }`}
     >
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 border-t border-black/[0.08] pt-6 text-xs text-[var(--fg-subtle)] sm:flex-row sm:items-center">

@@ -67,7 +67,7 @@ import { SpotlightCard } from "@/components/SpotlightCard";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { LiveClock } from "@/components/LiveClock";
 
-/* Chapter definitions and normalized scroll windows (with generous dwell plateaus) */
+/* Chapter scroll stops [0..1] across a punchy 420vh travelling track */
 const CHAPTERS = [
   { id: "intro", label: "Start", target: 0 },
   { id: "work", label: "Work", target: 0.25 },
@@ -179,9 +179,37 @@ function SkillIcon({ icon }: { icon: SkillItem["icon"] }) {
   }
 }
 
+/**
+ * Repeating depth tunnel ring that expands continuously as the user scrolls,
+ * giving instant forward-travelling feedback on every scroll notch.
+ */
+function DepthTunnelRing({
+  progress,
+  offset,
+}: {
+  progress: MotionValue<number>;
+  offset: number;
+}) {
+  const phase = useTransform(progress, (p) => {
+    const raw = (p * 4 + offset) % 1;
+    return raw < 0 ? raw + 1 : raw;
+  });
+
+  const scale = useTransform(phase, (t) => 0.18 + Math.pow(t, 1.5) * 2.5);
+  const opacity = useTransform(phase, [0, 0.18, 0.65, 1], [0, 0.55, 0.4, 0]);
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      style={{ scale, opacity }}
+      className="pointer-events-none absolute top-1/2 left-1/2 h-[620px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#171717]/15 will-change-transform"
+    />
+  );
+}
+
 interface DepthLayerProps {
   progress: MotionValue<number>;
-  range: [number, number, number, number];
+  center: number;
   isFirst?: boolean;
   isLast?: boolean;
   active: boolean;
@@ -189,62 +217,66 @@ interface DepthLayerProps {
 }
 
 /**
- * Single chapter positioned in 3D camera depth:
- * Emerges small + blurred from behind -> glides into crisp focus -> flies past camera.
+ * Overlapping Z-axis chapter:
+ * Distant preview (scale 0.45, blurred) -> sharp focus (scale 1) -> rushes past camera (scale 1.75).
  */
 function DepthLayer({
   progress,
-  range,
+  center,
   isFirst = false,
   isLast = false,
   active,
   children,
 }: DepthLayerProps) {
-  const [enter, holdStart, holdEnd, exit] = range;
+  // Smooth continuous Z-distance relative to this chapter's focal point
+  // -1 = far behind camera, 0 = locked in sharp focus, +1 = zoomed past camera
+  const rel = useTransform(progress, (p) => (p - center) / 0.25);
 
-  const opacity = useTransform(
-    progress,
-    isFirst
-      ? [0, holdEnd, exit]
-      : isLast
-        ? [enter, holdStart, 1]
-        : [enter, holdStart, holdEnd, exit],
-    isFirst ? [1, 1, 0] : isLast ? [0, 1, 1] : [0, 1, 1, 0]
-  );
+  const opacity = useTransform(rel, (r) => {
+    if (isFirst && r <= 0) return 1;
+    if (isLast && r >= 0) return 1;
+    if (r <= -1.25 || r >= 0.95) return 0;
+    if (r < -0.22) {
+      // Smoothly emerge from faint preview in the background
+      return Math.max(0, 1 - (Math.abs(r) - 0.22) / 0.9);
+    }
+    if (r > 0.22) {
+      // Rush past and fade out cleanly
+      return Math.max(0, 1 - (r - 0.22) / 0.68);
+    }
+    return 1;
+  });
 
-  const scale = useTransform(
-    progress,
-    isFirst
-      ? [0, holdEnd, exit]
-      : isLast
-        ? [enter, holdStart, 1]
-        : [enter, holdStart, holdEnd, exit],
-    isFirst ? [1, 1.01, 1.48] : isLast ? [0.66, 1, 1] : [0.66, 1, 1.02, 1.46]
-  );
+  const scale = useTransform(rel, (r) => {
+    if (isFirst && r <= 0) return 1;
+    if (isLast && r >= 0) return 1;
+    if (r < 0) return 1 + r * 0.46; // 0.45 far away -> 1.0 sharp focus
+    return 1 + Math.pow(r, 1.15) * 0.82; // 1.0 -> 1.82 rushing past viewer
+  });
 
-  const y = useTransform(
-    progress,
-    isFirst
-      ? [0, holdEnd, exit]
-      : isLast
-        ? [enter, holdStart, 1]
-        : [enter, holdStart, holdEnd, exit],
-    isFirst ? [0, 0, -48] : isLast ? [52, 0, 0] : [52, 0, 0, -48]
-  );
+  const y = useTransform(rel, (r) => {
+    if (isFirst && r <= 0) return 0;
+    if (isLast && r >= 0) return 0;
+    return r * -38;
+  });
 
-  const blurPx = useTransform(
-    progress,
-    isFirst
-      ? [0, holdEnd, exit]
-      : isLast
-        ? [enter, holdStart, 1]
-        : [enter, holdStart, holdEnd, exit],
-    isFirst ? [0, 0, 10] : isLast ? [10, 0, 0] : [10, 0, 0, 10]
-  );
+  const blurPx = useTransform(rel, (r) => {
+    if (isFirst && r <= 0) return 0;
+    if (isLast && r >= 0) return 0;
+    const dist = Math.abs(r);
+    if (dist <= 0.22) return 0;
+    return Math.min(10, ((dist - 0.22) / 0.72) * 10);
+  });
 
   const filter = useTransform(blurPx, (v) =>
-    v <= 0.1 ? "none" : `blur(${v.toFixed(1)}px)`
+    v <= 0.15 ? "none" : `blur(${v.toFixed(1)}px)`
   );
+
+  // Layer stacking so closer chapter always renders above distant one
+  const zIndex = useTransform(rel, (r) => {
+    if (r > 0.85 || r < -1.1) return 1;
+    return Math.round(20 + r * 8);
+  });
 
   return (
     <motion.div
@@ -253,18 +285,19 @@ function DepthLayer({
         scale,
         y,
         filter,
+        zIndex,
         pointerEvents: active ? "auto" : "none",
       }}
-      className="absolute inset-0 flex items-center justify-center px-8 pt-[76px] pb-8 will-change-transform xl:px-14"
+      className="absolute inset-0 flex items-center justify-center px-6 pt-[72px] pb-8 will-change-transform md:px-10 lg:px-14"
       aria-hidden={!active}
     >
-      <div className="w-full max-w-[1020px] xl:max-w-6xl">{children}</div>
+      <div className="w-full max-w-[980px] xl:max-w-6xl">{children}</div>
     </motion.div>
   );
 }
 
 /**
- * Ambient depth-traveling squircle particle that rushes radially outward as you scroll.
+ * Ambient depth-traveling squircle particle rushing along outer viewport edges.
  */
 function AmbientFlySquircle({
   progress,
@@ -276,7 +309,7 @@ function AmbientFlySquircle({
   bg,
   fg,
   icon,
-  size = 54,
+  size = 48,
 }: {
   progress: MotionValue<number>;
   offset: number;
@@ -289,17 +322,16 @@ function AmbientFlySquircle({
   icon: ReactNode;
   size?: number;
 }) {
-  // Continuous repeating depth phase [0..1]
   const phase = useTransform(progress, (p) => {
-    const raw = (p * 3.2 + offset) % 1;
+    const raw = (p * 3.8 + offset) % 1;
     return raw < 0 ? raw + 1 : raw;
   });
 
-  const x = useTransform(phase, (t) => `${baseX + dirX * Math.pow(t, 1.35) * 28}vw`);
-  const y = useTransform(phase, (t) => `${baseY + dirY * Math.pow(t, 1.35) * 26}vh`);
-  const scale = useTransform(phase, [0, 0.5, 1], [0.48, 0.9, 1.32]);
-  const opacity = useTransform(phase, [0, 0.2, 0.65, 0.95, 1], [0, 0.42, 0.5, 0.06, 0]);
-  const blur = useTransform(phase, [0, 0.35, 0.72, 1], [5, 1.5, 0.8, 4]);
+  const x = useTransform(phase, (t) => `${baseX + dirX * Math.pow(t, 1.35) * 26}vw`);
+  const y = useTransform(phase, (t) => `${baseY + dirY * Math.pow(t, 1.35) * 24}vh`);
+  const scale = useTransform(phase, [0, 0.5, 1], [0.45, 0.92, 1.4]);
+  const opacity = useTransform(phase, [0, 0.2, 0.65, 0.96, 1], [0, 0.45, 0.52, 0.08, 0]);
+  const blur = useTransform(phase, [0, 0.35, 0.72, 1], [4, 1, 0.5, 4]);
   const filter = useTransform(blur, (v) => `blur(${v.toFixed(1)}px)`);
 
   return (
@@ -320,7 +352,7 @@ function AmbientFlySquircle({
         opacity,
         filter,
       }}
-      className="pointer-events-none fixed z-0 flex items-center justify-center rounded-[18px] shadow-[0_16px_34px_-12px_rgba(23,23,23,0.18)] ring-1 ring-black/[0.05] will-change-transform"
+      className="pointer-events-none absolute z-0 flex items-center justify-center rounded-[16px] shadow-[0_14px_30px_-10px_rgba(23,23,23,0.18)] ring-1 ring-black/[0.05] will-change-transform"
     >
       {icon}
     </motion.div>
@@ -335,6 +367,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const [activeIdx, setActiveIdx] = useState(0);
+  const [depthPct, setDepthPct] = useState(0);
   const [category, setCategory] = useState<"All" | ProjectCategory>("All");
 
   // Contact form state for Chapter 4
@@ -351,40 +384,39 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
     offset: ["start start", "end end"],
   });
 
-  // Inertial camera glide for smooth mouse-wheel travel
+  // Snappy inertial camera spring — responds visibly on every wheel notch
   const progress = useSpring(scrollYProgress, {
-    stiffness: 115,
-    damping: 26,
-    mass: 0.35,
+    stiffness: 155,
+    damping: 24,
+    mass: 0.25,
   });
 
-  // Subtle background shift across the flight
+  // Warm stone -> sunlit sand shift across the Z-axis flight
   const bgGradient = useTransform(
     progress,
     [0, 0.35, 0.7, 1],
     [
-      "linear-gradient(180deg, #e1e0da 0%, #eae5d8 100%)",
-      "linear-gradient(180deg, #e5e3db 0%, #eee7d2 100%)",
-      "linear-gradient(180deg, #eae5d7 0%, #f2e8cd 100%)",
-      "linear-gradient(180deg, #efe7d1 0%, #f5e9c9 100%)",
+      "linear-gradient(180deg, #dfded7 0%, #eae5d8 100%)",
+      "linear-gradient(180deg, #e5e2d9 0%, #eee6d0 100%)",
+      "linear-gradient(180deg, #eae4d5 0%, #f2e7ca 100%)",
+      "linear-gradient(180deg, #efe6cf 0%, #f6eac6 100%)",
     ]
   );
 
-  // Subtle mouse tilt parallax for ambient squircles
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const px = useSpring(mouseX, { stiffness: 100, damping: 20 });
   const py = useSpring(mouseY, { stiffness: 100, damping: 20 });
   const cloudX = useTransform(px, [-1, 1], [-22, 22]);
   const cloudY = useTransform(py, [-1, 1], [-14, 14]);
-  const ringScale = useTransform(progress, [0, 1], [0.85, 1.35]);
-  const ringOpacity = useTransform(progress, [0, 0.5, 1], [0.45, 0.25, 0.45]);
 
   useMotionValueEvent(progress, "change", (latest) => {
-    if (latest < 0.145) setActiveIdx(0);
-    else if (latest < 0.395) setActiveIdx(1);
-    else if (latest < 0.645) setActiveIdx(2);
-    else if (latest < 0.895) setActiveIdx(3);
+    const clamped = Math.max(0, Math.min(1, latest));
+    setDepthPct(Math.round(clamped * 100));
+    if (clamped < 0.125) setActiveIdx(0);
+    else if (clamped < 0.375) setActiveIdx(1);
+    else if (clamped < 0.625) setActiveIdx(2);
+    else if (clamped < 0.875) setActiveIdx(3);
     else setActiveIdx(4);
   });
 
@@ -396,13 +428,12 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
     window.scrollTo({ top: targetTop, behavior: "smooth" });
   };
 
-  // Support external hash jumps (e.g. /#contact, /#skills, /#work, /#experience)
   useEffect(() => {
     const handleHashJump = () => {
       const hash = window.location.hash.replace("#", "");
       if (!hash) return;
       const idx = CHAPTERS.findIndex((c) => c.id === hash);
-      if (idx !== -1 && window.innerWidth >= 1024) {
+      if (idx !== -1 && window.innerWidth >= 640) {
         window.setTimeout(() => scrollToChapter(idx), 60);
       }
     };
@@ -410,7 +441,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
     const handleCustomJump = (e: Event) => {
       const detail = (e as CustomEvent<string>).detail;
       const idx = CHAPTERS.findIndex((c) => c.id === detail);
-      if (idx !== -1 && window.innerWidth >= 1024) {
+      if (idx !== -1 && window.innerWidth >= 640) {
         scrollToChapter(idx);
       }
     };
@@ -449,25 +480,33 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
 
   return (
     <>
-      {/* MOBILE / TABLET (< 1024px): Clean linear unpinned scroll layout */}
-      <div className="lg:hidden">{fallback}</div>
+      {/* PHONE ONLY (< 640px): Clean linear unpinned scroll layout */}
+      <div className="sm:hidden">{fallback}</div>
 
-      {/* DESKTOP (>= 1024px): Full 3D Z-Axis Travelling Camera Flight */}
+      {/* TABLET, SPLIT-PANE & DESKTOP (>= 640px): Full 3D Z-Axis Travelling Scroll Flight */}
       <div
         ref={trackRef}
-        className="relative hidden h-[560vh] lg:block"
+        className="relative hidden h-[420vh] sm:block"
         onMouseMove={(e) => {
           mouseX.set((e.clientX / window.innerWidth) * 2 - 1);
           mouseY.set((e.clientY / window.innerHeight) * 2 - 1);
         }}
       >
-        <div className="sticky top-0 h-screen w-full overflow-hidden">
-          {/* Smoothly shifting warm-stone sunlit backdrop */}
+        <div
+          className="sticky top-0 h-screen w-full overflow-hidden"
+          style={{ perspective: "1200px" }}
+        >
+          {/* Warm-stone sunlit backdrop */}
           <motion.div
             aria-hidden="true"
             style={{ background: bgGradient }}
             className="pointer-events-none absolute inset-0"
           />
+
+          {/* Continuous forward-expanding depth tunnel rings */}
+          <DepthTunnelRing progress={progress} offset={0} />
+          <DepthTunnelRing progress={progress} offset={0.33} />
+          <DepthTunnelRing progress={progress} offset={0.66} />
 
           {/* Drifting translucent organic cloud halos */}
           <motion.div
@@ -485,7 +524,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
             className="spatial-halo pointer-events-none absolute inset-0"
           />
 
-          {/* Depth-travelling ambient squircles rushing along the outer viewport edges */}
+          {/* Outer-perimeter depth-travelling squircle icons */}
           <AmbientFlySquircle
             progress={progress}
             offset={0.04}
@@ -559,20 +598,19 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
             size={42}
           />
 
-          {/* Subtle radial perspective grid cue */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-25"
-          >
-            <motion.div
-              style={{ scale: ringScale, opacity: ringOpacity }}
-              className="h-[520px] w-[520px] rounded-full border border-[#171717]/10"
-            />
+          {/* Bottom-left live depth HUD pill */}
+          <div className="pointer-events-none fixed bottom-5 left-5 z-40 sm:bottom-6 sm:left-6">
+            <div className="hud-pill inline-flex items-center gap-2 rounded-full px-3.5 py-2 font-mono text-[10.5px] font-medium text-[#171717] tabular-nums">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#171717]" />
+              <span>{CHAPTERS[activeIdx].label.toUpperCase()}</span>
+              <span className="text-[#171717]/35">·</span>
+              <span className="text-[#171717]/60">{depthPct}%</span>
+            </div>
           </div>
 
-          {/* RIGHT-EDGE INTERACTIVE CAMERA CHAPTER DOT RAIL */}
+          {/* RIGHT-EDGE INTERACTIVE CHAPTER DOT RAIL */}
           <nav
-            className="fixed top-1/2 right-6 z-40 flex -translate-y-1/2 flex-col items-end gap-3.5"
+            className="fixed top-1/2 right-4 z-40 flex -translate-y-1/2 flex-col items-end gap-3.5 lg:right-6"
             aria-label="Scroll journey chapters"
           >
             {CHAPTERS.map((ch, idx) => {
@@ -582,14 +620,14 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                   key={ch.id}
                   type="button"
                   onClick={() => scrollToChapter(idx)}
-                  className="group flex cursor-pointer items-center gap-2.5"
+                  className="group flex cursor-pointer items-center gap-2"
                   aria-label={`Fly to ${ch.label}`}
                 >
                   <span
-                    className={`rounded-full bg-white/80 px-2 py-0.5 font-mono text-[9.5px] tracking-wider uppercase shadow-sm backdrop-blur-sm transition-all duration-200 ${
+                    className={`hidden rounded-full bg-white/95 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-wider text-[#171717] uppercase shadow-sm transition-all duration-200 md:inline-block ${
                       isActive
-                        ? "translate-x-0 font-semibold text-[#171717] opacity-100"
-                        : "translate-x-1 text-[#171717]/60 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
+                        ? "translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
+                        : "translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
                     }`}
                   >
                     {ch.label}
@@ -611,12 +649,12 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
           {/* CHAPTER 0: HERO START */}
           <DepthLayer
             progress={progress}
-            range={[0, 0, 0.085, 0.195]}
+            center={0}
             isFirst
             active={activeIdx === 0}
           >
             <div className="mx-auto max-w-3xl text-center">
-              <h1 className="text-[76px] leading-[1.03] font-bold tracking-[-0.04em] text-[#171717] xl:text-[88px]">
+              <h1 className="text-[48px] leading-[1.03] font-bold tracking-[-0.04em] text-[#171717] md:text-[66px] lg:text-[78px] xl:text-[88px]">
                 <span className="block overflow-hidden pb-1">
                   <motion.span
                     className="block"
@@ -643,7 +681,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="mx-auto mt-5 max-w-xl text-[19px] leading-relaxed"
+                className="mx-auto mt-5 max-w-xl text-base leading-relaxed md:text-[18px]"
               >
                 <span className="font-medium text-[#171717]">
                   B.Tech in AI &amp; Data Science (CGPA {EDUCATION.scoreValue}).
@@ -658,7 +696,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.56, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-8 flex items-center justify-center gap-3.5"
+                className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
               >
                 <SlideButton onClick={() => scrollToChapter(1)}>
                   Explore work
@@ -674,9 +712,9 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
               <button
                 type="button"
                 onClick={() => scrollToChapter(1)}
-                className="mx-auto mt-16 flex cursor-pointer flex-col items-center gap-1 text-[11px] font-medium tracking-wide text-[#171717]/50 transition-colors hover:text-[#171717]"
+                className="mx-auto mt-12 flex cursor-pointer flex-col items-center gap-1 text-[11px] font-medium tracking-wide text-[#171717]/55 transition-colors hover:text-[#171717]"
               >
-                <span>Scroll to travel</span>
+                <span>Scroll to fly through</span>
                 <motion.span
                   animate={{ y: [0, 5, 0] }}
                   transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
@@ -690,26 +728,18 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
           {/* CHAPTER 1: SELECTED WORK */}
           <DepthLayer
             progress={progress}
-            range={[0.145, 0.215, 0.325, 0.425]}
+            center={0.25}
             active={activeIdx === 1}
           >
             <div>
-              <div className="flex items-end justify-between gap-6">
-                <div className="max-w-xl space-y-2">
-                  <div className="font-mono text-[11px] tracking-[0.14em] text-[#171717]/50 uppercase">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="max-w-lg space-y-1.5">
+                  <div className="font-mono text-[10.5px] tracking-[0.14em] text-[#171717]/50 uppercase">
                     01 / Selected Work
                   </div>
-                  <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] text-[#171717] xl:text-5xl">
+                  <h2 className="text-3xl leading-[1.05] font-bold tracking-[-0.035em] text-[#171717] lg:text-4xl xl:text-5xl">
                     Featured projects
                   </h2>
-                  <p className="text-sm leading-relaxed">
-                    <span className="font-medium text-[#171717]">
-                      Real products and applied ML pipelines.
-                    </span>{" "}
-                    <span className="text-[var(--fg-muted)]">
-                      Click any card for full architecture details.
-                    </span>
-                  </p>
                 </div>
 
                 <SegmentedRadio
@@ -722,7 +752,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                 />
               </div>
 
-              <motion.div layout className="mt-7 grid grid-cols-2 gap-6">
+              <motion.div layout className="mt-6 grid grid-cols-2 gap-4 lg:gap-6">
                 <AnimatePresence mode="popLayout">
                   {filteredProjects.map((project) => (
                     <motion.div
@@ -736,23 +766,23 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                       <SpotlightCard tiltMax={3.5}>
                         <Link
                           href={`/work/${project.slug}`}
-                          className="spatial-dark-card group flex h-full flex-col justify-between overflow-hidden rounded-[22px] p-4 text-white"
+                          className="spatial-dark-card group flex h-full flex-col justify-between overflow-hidden rounded-[20px] p-3.5 text-white lg:p-4"
                         >
-                          <div className="overflow-hidden rounded-[13px] border border-white/10 bg-[#0b0c0e]">
+                          <div className="overflow-hidden rounded-[12px] border border-white/10 bg-[#0b0c0e]">
                             <ProjectPreview
                               variant={project.preview}
-                              className="h-[228px] border-b-0 transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                              className="h-[180px] border-b-0 transition-transform duration-500 ease-out group-hover:scale-[1.03] lg:h-[218px]"
                             />
                           </div>
 
-                          <div className="mt-4 px-1 pb-1">
-                            <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-white/55">
+                          <div className="mt-3.5 px-1 pb-0.5">
+                            <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-white/55">
                               <span>
                                 {project.category} · {project.year}
                               </span>
                               {project.status && (
                                 <span
-                                  className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                  className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[9.5px] font-medium ${
                                     project.status === "Completed"
                                       ? "bg-emerald-400/15 text-emerald-300"
                                       : "bg-amber-300/15 text-amber-200"
@@ -763,22 +793,22 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                               )}
                             </div>
 
-                            <div className="mt-1.5 flex items-start justify-between gap-3">
-                              <h3 className="text-xl leading-tight font-semibold tracking-[-0.02em] text-white">
+                            <div className="mt-1.5 flex items-start justify-between gap-2">
+                              <h3 className="text-lg leading-tight font-semibold tracking-[-0.02em] text-white lg:text-xl">
                                 {project.title}
                               </h3>
                               <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-white/55 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
                             </div>
 
-                            <p className="mt-1.5 text-xs leading-relaxed text-white/68">
+                            <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-white/68">
                               {project.tagline}
                             </p>
 
-                            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/10 pt-3">
-                              {project.stack.slice(0, 4).map((tech) => (
+                            <div className="mt-3 flex flex-wrap gap-1 border-t border-white/10 pt-2.5">
+                              {project.stack.slice(0, 3).map((tech) => (
                                 <span
                                   key={tech}
-                                  className="rounded-md bg-white/[0.08] px-2 py-0.5 font-mono text-[10px] text-white/80"
+                                  className="rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[9.5px] text-white/80"
                                 >
                                   {tech}
                                 </span>
@@ -792,7 +822,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                 </AnimatePresence>
               </motion.div>
 
-              <div className="mt-5 flex justify-end">
+              <div className="mt-4 flex justify-end">
                 <Link
                   href="/work"
                   className="hud-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium text-[#171717] transition-transform hover:scale-[1.03]"
@@ -807,46 +837,46 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
           {/* CHAPTER 2: SKILLS & STACK */}
           <DepthLayer
             progress={progress}
-            range={[0.395, 0.465, 0.575, 0.675]}
+            center={0.5}
             active={activeIdx === 2}
           >
             <div>
-              <div className="mb-6 flex items-end justify-between gap-6">
-                <div className="space-y-1.5">
-                  <div className="font-mono text-[11px] tracking-[0.14em] text-[#171717]/50 uppercase">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="font-mono text-[10.5px] tracking-[0.14em] text-[#171717]/50 uppercase">
                     02 / Capabilities &amp; Stack
                   </div>
-                  <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] text-[#171717] xl:text-5xl">
-                    27 tools across 6 crafts
+                  <h2 className="text-3xl leading-[1.05] font-bold tracking-[-0.035em] text-[#171717] lg:text-4xl xl:text-5xl">
+                    {totalSkills} tools across 6 crafts
                   </h2>
                 </div>
-                <p className="max-w-xs text-right text-xs leading-relaxed text-[var(--fg-muted)]">
+                <p className="hidden max-w-xs text-right text-xs leading-relaxed text-[var(--fg-muted)] lg:block">
                   From Python backends &amp; ML transformers to React, Supabase,
                   Docker &amp; Figma UI/UX.
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-3.5">
                 {SKILL_GROUPS.map((group) => {
                   const tint = PASTEL_ICON_BG[group.iconKey];
                   return (
                     <div
                       key={group.title}
-                      className="flex flex-col rounded-[20px] border border-black/[0.06] bg-white/90 p-4.5 shadow-[0_12px_30px_-20px_rgba(23,23,23,0.18)] backdrop-blur-sm"
+                      className="flex flex-col rounded-[18px] border border-black/[0.06] bg-white/92 p-3.5 shadow-[0_12px_28px_-20px_rgba(23,23,23,0.18)] backdrop-blur-sm lg:p-4"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2">
                           <span
                             style={{ backgroundColor: tint.bg }}
-                            className="flex h-8.5 w-8.5 items-center justify-center rounded-[10px]"
+                            className="flex h-8 w-8 items-center justify-center rounded-[10px]"
                           >
                             <CategoryIcon iconKey={group.iconKey} color={tint.fg} />
                           </span>
                           <div>
-                            <h3 className="text-sm font-semibold tracking-tight text-[#171717]">
+                            <h3 className="text-xs font-semibold tracking-tight text-[#171717] lg:text-sm">
                               {group.title}
                             </h3>
-                            <span className="font-mono text-[9.5px] text-[#171717]/45 tabular-nums">
+                            <span className="font-mono text-[9px] text-[#171717]/45 tabular-nums">
                               {group.skills.length} skills
                             </span>
                           </div>
@@ -856,11 +886,11 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                         </span>
                       </div>
 
-                      <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-black/[0.06] pt-3">
+                      <div className="mt-2.5 flex flex-wrap gap-1 border-t border-black/[0.06] pt-2.5 lg:gap-1.5">
                         {group.skills.map((skill) => (
                           <span
                             key={skill.name}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.07] bg-[#f5f3ee] px-2 py-1 text-[11px] font-medium text-[#171717]"
+                            className="inline-flex items-center gap-1 rounded-md border border-black/[0.07] bg-[#f5f3ee] px-1.5 py-0.5 text-[10.5px] font-medium text-[#171717] lg:px-2 lg:py-1 lg:text-[11px]"
                           >
                             <SkillIcon icon={skill.icon} />
                             <span>{skill.name}</span>
@@ -877,56 +907,54 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
           {/* CHAPTER 3: EXPERIENCE, EDUCATION & METRICS */}
           <DepthLayer
             progress={progress}
-            range={[0.645, 0.715, 0.825, 0.915]}
+            center={0.75}
             active={activeIdx === 3}
           >
             <div className="space-y-4">
-              <div className="flex items-end justify-between gap-6">
-                <div className="space-y-1.5">
-                  <div className="font-mono text-[11px] tracking-[0.14em] text-[#171717]/50 uppercase">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="font-mono text-[10.5px] tracking-[0.14em] text-[#171717]/50 uppercase">
                     03 / Experience &amp; Education
                   </div>
-                  <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] text-[#171717] xl:text-5xl">
+                  <h2 className="text-3xl leading-[1.05] font-bold tracking-[-0.035em] text-[#171717] lg:text-4xl xl:text-5xl">
                     Where I&apos;ve learned &amp; shipped
                   </h2>
                 </div>
 
-                {/* Compact KPI pill trio */}
-                <div className="flex items-center gap-2.5">
-                  <div className="rounded-2xl border border-black/[0.06] bg-white/92 px-4 py-2 text-center shadow-sm">
-                    <div className="text-xl font-bold tracking-tight text-[#171717] tabular-nums">
+                <div className="flex items-center gap-2">
+                  <div className="rounded-2xl border border-black/[0.06] bg-white/92 px-3.5 py-1.5 text-center shadow-sm">
+                    <div className="text-lg font-bold tracking-tight text-[#171717] tabular-nums">
                       <AnimatedCounter value={Number(EDUCATION.scoreValue)} decimals={2} />
                     </div>
-                    <div className="font-mono text-[9.5px] text-[var(--fg-subtle)] uppercase">
+                    <div className="font-mono text-[9px] text-[var(--fg-subtle)] uppercase">
                       CGPA
                     </div>
                   </div>
-                  <div className="rounded-2xl border border-black/[0.06] bg-white/92 px-4 py-2 text-center shadow-sm">
-                    <div className="text-xl font-bold tracking-tight text-[#171717] tabular-nums">
+                  <div className="rounded-2xl border border-black/[0.06] bg-white/92 px-3.5 py-1.5 text-center shadow-sm">
+                    <div className="text-lg font-bold tracking-tight text-[#171717] tabular-nums">
                       <AnimatedCounter value={EXPERIENCE.length} padStart={2} />
                     </div>
-                    <div className="font-mono text-[9.5px] text-[var(--fg-subtle)] uppercase">
+                    <div className="font-mono text-[9px] text-[var(--fg-subtle)] uppercase">
                       Interns
                     </div>
                   </div>
-                  <div className="rounded-2xl border border-black/[0.06] bg-white/92 px-4 py-2 text-center shadow-sm">
-                    <div className="text-xl font-bold tracking-tight text-[#171717] tabular-nums">
+                  <div className="rounded-2xl border border-black/[0.06] bg-white/92 px-3.5 py-1.5 text-center shadow-sm">
+                    <div className="text-lg font-bold tracking-tight text-[#171717] tabular-nums">
                       <AnimatedCounter value={totalSkills} />
                     </div>
-                    <div className="font-mono text-[9.5px] text-[var(--fg-subtle)] uppercase">
+                    <div className="font-mono text-[9px] text-[var(--fg-subtle)] uppercase">
                       Skills
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* White 3-column tabular ledger */}
-              <div className="overflow-hidden rounded-[22px] border border-black/[0.06] bg-white/94 shadow-[0_18px_40px_-24px_rgba(23,23,23,0.18)] backdrop-blur-sm">
+              <div className="overflow-hidden rounded-[20px] border border-black/[0.06] bg-white/95 shadow-[0_18px_40px_-24px_rgba(23,23,23,0.18)] backdrop-blur-sm">
                 <div className="divide-y divide-black/[0.07]">
                   {EXPERIENCE.map((item) => (
                     <div
                       key={item.company}
-                      className="grid grid-cols-[200px_1fr_165px] items-start gap-6 px-7 py-4.5"
+                      className="grid grid-cols-[160px_1fr_140px] items-start gap-4 px-5 py-4 lg:grid-cols-[200px_1fr_165px] lg:gap-6 lg:px-7"
                     >
                       <div>
                         <div className="text-sm font-semibold text-[#171717]">
@@ -941,11 +969,11 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                         <p className="text-xs leading-relaxed text-[#171717]/80">
                           {item.summary}
                         </p>
-                        <div className="mt-2 flex flex-wrap gap-1">
+                        <div className="mt-1.5 flex flex-wrap gap-1">
                           {item.highlights.map((b) => (
                             <span
                               key={b}
-                              className="rounded bg-[#f3f0e9] px-2 py-0.5 text-[10.5px] text-[#171717]/75"
+                              className="rounded bg-[#f3f0e9] px-2 py-0.5 text-[10px] text-[#171717]/75"
                             >
                               {b}
                             </span>
@@ -953,15 +981,15 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                         </div>
                       </div>
 
-                      <div className="text-right font-mono text-[11px] text-[var(--fg-subtle)] tabular-nums">
+                      <div className="text-right font-mono text-[10.5px] text-[var(--fg-subtle)] tabular-nums">
                         <div>{item.period}</div>
-                        <div className="mt-0.5 text-[10px]">{item.duration}</div>
+                        <div className="mt-0.5 text-[9.5px]">{item.duration}</div>
                       </div>
                     </div>
                   ))}
 
-                  <div className="grid grid-cols-[200px_1fr_165px] items-center gap-6 px-7 py-4.5">
-                    <div className="flex items-center gap-2.5">
+                  <div className="grid grid-cols-[160px_1fr_140px] items-center gap-4 px-5 py-4 lg:grid-cols-[200px_1fr_165px] lg:gap-6 lg:px-7">
+                    <div className="flex items-center gap-2">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#f3e8cc] text-[#171717]">
                         <GraduationCap className="h-4 w-4" />
                       </span>
@@ -969,7 +997,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                         <div className="text-sm font-semibold text-[#171717]">
                           B.Tech
                         </div>
-                        <div className="text-[11px] text-[var(--fg-muted)]">
+                        <div className="text-[10.5px] text-[var(--fg-muted)]">
                           AI &amp; Data Science
                         </div>
                       </div>
@@ -980,15 +1008,15 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                     </div>
 
                     <div className="text-right">
-                      <span className="inline-flex rounded-full bg-[#171717] px-3 py-1 font-mono text-[11px] font-semibold text-white tabular-nums">
+                      <span className="inline-flex rounded-full bg-[#171717] px-3 py-1 font-mono text-[10.5px] font-semibold text-white tabular-nums">
                         {EDUCATION.scoreLabel} {EDUCATION.scoreValue}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-black/[0.07] bg-[#faf8f3] px-7 py-3">
-                  <span className="font-mono text-[10.5px] text-[var(--fg-subtle)]">
+                <div className="flex items-center justify-between border-t border-black/[0.07] bg-[#faf8f3] px-5 py-2.5 lg:px-7">
+                  <span className="font-mono text-[10px] text-[var(--fg-subtle)]">
                     Updated for 2026
                   </span>
                   <Link
@@ -1006,29 +1034,29 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
           {/* CHAPTER 4: CONTACT & END BAR */}
           <DepthLayer
             progress={progress}
-            range={[0.885, 0.945, 1, 1]}
+            center={1}
             isLast
             active={activeIdx === 4}
           >
-            <div className="space-y-8">
-              <div className="grid grid-cols-12 items-center gap-10">
-                <div className="col-span-5 space-y-5">
-                  <div className="font-mono text-[11px] tracking-[0.14em] text-[#171717]/50 uppercase">
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12 lg:gap-10">
+                <div className="space-y-4 md:col-span-5">
+                  <div className="font-mono text-[10.5px] tracking-[0.14em] text-[#171717]/50 uppercase">
                     04 / Contact
                   </div>
-                  <h2 className="text-5xl leading-[1.03] font-bold tracking-[-0.04em] text-[#171717]">
+                  <h2 className="text-3xl leading-[1.03] font-bold tracking-[-0.04em] text-[#171717] lg:text-5xl">
                     Let&apos;s build something together.
                   </h2>
-                  <p className="text-sm leading-relaxed">
+                  <p className="text-xs leading-relaxed lg:text-sm">
                     <span className="font-medium text-[#171717]">
                       Open to internships and full-stack / AI roles.
                     </span>{" "}
                     <span className="text-[var(--fg-muted)]">
-                      Send a note here or reach out directly via email.
+                      Send a note or reach out directly via email.
                     </span>
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <SlideButton href={`mailto:${SITE_CONFIG.email}`}>
                       <Mail className="h-4 w-4" />
                       Send an email
@@ -1036,7 +1064,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                     <CopyEmailButton className="rounded-[15px]" />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-black/[0.08] pt-4 text-xs font-medium text-[#171717]/75">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-black/[0.08] pt-3 text-xs font-medium text-[#171717]/75">
                     <CopyEmailButton variant="inline" />
                     {SITE_CONFIG.socials.map((s) => (
                       <a
@@ -1053,10 +1081,10 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                   </div>
                 </div>
 
-                <div className="col-span-7">
-                  <div className="rounded-[22px] border border-black/[0.06] bg-white/94 p-6 shadow-[0_18px_40px_-24px_rgba(23,23,23,0.18)] backdrop-blur-sm">
+                <div className="md:col-span-7">
+                  <div className="rounded-[20px] border border-black/[0.06] bg-white/95 p-5 shadow-[0_18px_40px_-24px_rgba(23,23,23,0.18)] backdrop-blur-sm lg:p-6">
                     {submitted ? (
-                      <div className="flex flex-col items-start gap-3 py-8">
+                      <div className="flex flex-col items-start gap-3 py-6">
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#171717] text-white">
                           <CheckCircle2 className="h-5 w-5" />
                         </span>
@@ -1084,8 +1112,8 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                         </button>
                       </div>
                     ) : (
-                      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-                        <div className="grid grid-cols-2 gap-3.5">
+                      <form onSubmit={handleSubmit} noValidate className="space-y-3">
+                        <div className="grid grid-cols-2 gap-3">
                           <label className="block space-y-1">
                             <span className="font-mono text-[10px] text-[var(--fg-subtle)] uppercase">
                               Name
@@ -1095,7 +1123,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                               value={name}
                               onChange={(e) => setName(e.target.value)}
                               placeholder="Alex Rivera"
-                              className="w-full rounded-xl border border-black/[0.09] bg-[#f7f5f0] px-3.5 py-2.5 text-sm text-[#171717] placeholder:text-[#171717]/35 focus:border-[#171717] focus:bg-white focus:outline-none"
+                              className="w-full rounded-xl border border-black/[0.09] bg-[#f7f5f0] px-3 py-2 text-sm text-[#171717] placeholder:text-[#171717]/35 focus:border-[#171717] focus:bg-white focus:outline-none"
                             />
                           </label>
                           <label className="block space-y-1">
@@ -1107,7 +1135,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}
                               placeholder="alex@company.com"
-                              className="w-full rounded-xl border border-black/[0.09] bg-[#f7f5f0] px-3.5 py-2.5 text-sm text-[#171717] placeholder:text-[#171717]/35 focus:border-[#171717] focus:bg-white focus:outline-none"
+                              className="w-full rounded-xl border border-black/[0.09] bg-[#f7f5f0] px-3 py-2 text-sm text-[#171717] placeholder:text-[#171717]/35 focus:border-[#171717] focus:bg-white focus:outline-none"
                             />
                           </label>
                         </div>
@@ -1117,11 +1145,11 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                             Message
                           </span>
                           <textarea
-                            rows={4}
+                            rows={3}
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             placeholder="Tell me about the role, internship, or project you have in mind..."
-                            className="w-full resize-none rounded-xl border border-black/[0.09] bg-[#f7f5f0] px-3.5 py-2.5 text-sm leading-relaxed text-[#171717] placeholder:text-[#171717]/35 focus:border-[#171717] focus:bg-white focus:outline-none"
+                            className="w-full resize-none rounded-xl border border-black/[0.09] bg-[#f7f5f0] px-3 py-2 text-sm leading-relaxed text-[#171717] placeholder:text-[#171717]/35 focus:border-[#171717] focus:bg-white focus:outline-none"
                           />
                         </label>
 
@@ -1131,8 +1159,8 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                           </p>
                         )}
 
-                        <div className="flex items-center justify-between gap-4 pt-1">
-                          <span className="font-mono text-[10.5px] text-[var(--fg-subtle)]">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <span className="font-mono text-[10px] text-[var(--fg-subtle)]">
                             Demo form — wire email endpoint before launch.
                           </span>
                           <SlideButton type="submit">
@@ -1146,7 +1174,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-black/[0.08] pt-4 font-mono text-[11px] text-[var(--fg-subtle)]">
+              <div className="flex items-center justify-between border-t border-black/[0.08] pt-3.5 font-mono text-[10.5px] text-[var(--fg-subtle)]">
                 <span>
                   © {new Date().getFullYear()} {SITE_CONFIG.name} ·{" "}
                   {SITE_CONFIG.location} · <LiveClock compact />
@@ -1154,7 +1182,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                 <button
                   type="button"
                   onClick={() => scrollToChapter(0)}
-                  className="hud-pill cursor-pointer rounded-full px-3.5 py-1 text-[11px] font-medium text-[#171717]"
+                  className="hud-pill cursor-pointer rounded-full px-3.5 py-1 text-[10.5px] font-medium text-[#171717]"
                 >
                   Back to start ↑
                 </button>

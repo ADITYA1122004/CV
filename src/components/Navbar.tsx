@@ -122,7 +122,7 @@ export function Navbar() {
                 <Link
                   href="/#contact"
                   onClick={(e) => {
-                    if (pathname === "/" && window.innerWidth >= 1024) {
+                    if (pathname === "/" && window.innerWidth >= 640) {
                       e.preventDefault();
                       setMenuOpen(false);
                       window.dispatchEvent(
@@ -198,7 +198,7 @@ export function Navbar() {
           <Link
             href="/#contact"
             onClick={(e) => {
-              if (pathname === "/" && window.innerWidth >= 1024) {
+              if (pathname === "/" && window.innerWidth >= 640) {
                 e.preventDefault();
                 window.dispatchEvent(
                   new CustomEvent("spatial-jump", { detail: "contact" })
