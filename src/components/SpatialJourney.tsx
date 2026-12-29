@@ -409,6 +409,12 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
   const py = useSpring(mouseY, { stiffness: 100, damping: 20 });
   const cloudX = useTransform(px, [-1, 1], [-22, 22]);
   const cloudY = useTransform(py, [-1, 1], [-14, 14]);
+  const nearX = useTransform(px, [-1, 1], [-18, 18]);
+  const nearY = useTransform(py, [-1, 1], [-14, 14]);
+  const midX = useTransform(px, [-1, 1], [-10, 10]);
+  const midY = useTransform(py, [-1, 1], [-8, 8]);
+  const farX = useTransform(px, [-1, 1], [12, -12]);
+  const farY = useTransform(py, [-1, 1], [8, -8]);
 
   useMotionValueEvent(progress, "change", (latest) => {
     const clamped = Math.max(0, Math.min(1, latest));
@@ -653,7 +659,112 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
             isFirst
             active={activeIdx === 0}
           >
-            <div className="mx-auto max-w-3xl text-center">
+            <div className="relative mx-auto max-w-5xl py-10 text-center">
+              {/* Prominent interactive hero squircle icons that zoom past with Chapter 0 */}
+              <div className="pointer-events-none absolute inset-0 -mx-6 -my-12 hidden sm:block" aria-hidden="true">
+                {/* Top-left: Python / Terminal */}
+                <motion.button
+                  type="button"
+                  onClick={() => scrollToChapter(2)}
+                  tabIndex={-1}
+                  title="Python & Programming"
+                  style={{ x: nearX, y: nearY }}
+                  initial={{ opacity: 0, scale: 0.55, rotate: -14 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  transition={{ delay: 0.2, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className="float-a pointer-events-auto absolute top-[6%] left-[2%] flex h-15 w-15 cursor-pointer items-center justify-center rounded-[20px] bg-[#171717] text-white shadow-[0_18px_38px_-10px_rgba(23,23,23,0.34)] transition-transform duration-200 hover:scale-110 hover:-rotate-6 active:scale-95 lg:top-[8%] lg:left-[4%] lg:h-17 lg:w-17"
+                >
+                  <Terminal className="h-7 w-7" />
+                </motion.button>
+
+                {/* Top-right: React / CPU */}
+                <motion.button
+                  type="button"
+                  onClick={() => scrollToChapter(2)}
+                  tabIndex={-1}
+                  title="React & Web Development"
+                  style={{ x: midX, y: midY }}
+                  initial={{ opacity: 0, scale: 0.55, rotate: 14 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  transition={{ delay: 0.28, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className="float-b pointer-events-auto absolute top-[10%] right-[2%] flex h-14 w-14 cursor-pointer items-center justify-center rounded-[19px] bg-[#d9f7fa] text-[#0e7490] shadow-[0_16px_34px_-12px_rgba(23,23,23,0.2)] ring-1 ring-black/[0.06] transition-transform duration-200 hover:scale-110 hover:rotate-6 active:scale-95 lg:top-[12%] lg:right-[5%] lg:h-16 lg:w-16"
+                >
+                  <Cpu className="h-7 w-7" />
+                </motion.button>
+
+                {/* Bottom-left: ML / Brain */}
+                <motion.button
+                  type="button"
+                  onClick={() => scrollToChapter(1)}
+                  tabIndex={-1}
+                  title="ML & Transformers"
+                  style={{ x: midX, y: midY }}
+                  initial={{ opacity: 0, scale: 0.55, rotate: 12 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  transition={{ delay: 0.36, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className="float-b pointer-events-auto absolute bottom-[6%] left-[5%] flex h-14 w-14 cursor-pointer items-center justify-center rounded-[19px] bg-[#ffe0cf] text-[#9a3412] shadow-[0_16px_34px_-12px_rgba(23,23,23,0.22)] ring-1 ring-black/[0.06] transition-transform duration-200 hover:scale-110 hover:-rotate-6 active:scale-95 lg:bottom-[8%] lg:left-[8%] lg:h-16 lg:w-16"
+                >
+                  <Brain className="h-7 w-7" />
+                </motion.button>
+
+                {/* Bottom-right: Figma */}
+                <motion.button
+                  type="button"
+                  onClick={() => scrollToChapter(2)}
+                  tabIndex={-1}
+                  title="Figma & UI/UX"
+                  style={{ x: nearX, y: nearY }}
+                  initial={{ opacity: 0, scale: 0.55, rotate: -12 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  transition={{ delay: 0.44, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className="float-a pointer-events-auto absolute right-[4%] bottom-[8%] flex h-15 w-15 cursor-pointer items-center justify-center rounded-[20px] bg-white text-[#171717] shadow-[0_18px_36px_-12px_rgba(23,23,23,0.24)] ring-1 ring-black/[0.07] transition-transform duration-200 hover:scale-110 hover:rotate-6 active:scale-95 lg:right-[8%] lg:bottom-[10%] lg:h-17 lg:w-17"
+                >
+                  <Figma className="h-7 w-7" />
+                </motion.button>
+
+                {/* Secondary softly blurred depth squircles */}
+                <motion.div
+                  style={{ x: farX, y: farY }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 0.85 }}
+                  transition={{ delay: 0.5, duration: 0.8 }}
+                  className="absolute top-[46%] left-[-2%] flex h-12 w-12 items-center justify-center rounded-[15px] bg-[#d1fae5] text-[#065f46] shadow-md blur-[1px] lg:left-[1%]"
+                >
+                  <Database className="h-5 w-5" />
+                </motion.div>
+
+                <motion.div
+                  style={{ x: farX, y: farY }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 0.88 }}
+                  transition={{ delay: 0.56, duration: 0.8 }}
+                  className="absolute top-[44%] right-[-2%] flex h-12 w-12 items-center justify-center rounded-[15px] bg-[#fef9c3] text-[#854d0e] shadow-md blur-[1px] lg:right-[1%]"
+                >
+                  <Sparkles className="h-5 w-5" />
+                </motion.div>
+
+                <motion.div
+                  style={{ x: farX, y: midY }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 0.72 }}
+                  transition={{ delay: 0.62, duration: 0.8 }}
+                  className="absolute top-[-4%] left-[21%] hidden h-10 w-10 items-center justify-center rounded-[13px] bg-white/90 text-[#171717]/75 shadow-sm blur-[1.5px] lg:flex"
+                >
+                  <Zap className="h-4 w-4" />
+                </motion.div>
+
+                <motion.div
+                  style={{ x: farX, y: midY }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 0.72 }}
+                  transition={{ delay: 0.68, duration: 0.8 }}
+                  className="absolute right-[21%] bottom-[-2%] hidden h-11 w-11 items-center justify-center rounded-[14px] bg-white/90 text-[#171717]/75 shadow-sm blur-[1.5px] lg:flex"
+                >
+                  <Container className="h-4 w-4" />
+                </motion.div>
+              </div>
+
+              <div className="relative z-10 mx-auto max-w-3xl">
               <h1 className="text-[48px] leading-[1.03] font-bold tracking-[-0.04em] text-[#171717] md:text-[66px] lg:text-[78px] xl:text-[88px]">
                 <span className="block overflow-hidden pb-1">
                   <motion.span
@@ -722,6 +833,7 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
                   <ChevronDown className="h-4 w-4" />
                 </motion.span>
               </button>
+              </div>
             </div>
           </DepthLayer>
 
