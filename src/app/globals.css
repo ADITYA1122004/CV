@@ -1,0 +1,280 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: #e6e3dc;
+  --color-surface: rgba(255, 255, 255, 0.88);
+  --color-surface-solid: #ffffff;
+  --color-surface-hover: #ffffff;
+  --color-border: rgba(23, 23, 23, 0.09);
+  --color-border-strong: rgba(23, 23, 23, 0.2);
+  --color-fg: #171717;
+  --color-fg-muted: rgba(23, 23, 23, 0.6);
+  --color-fg-subtle: rgba(23, 23, 23, 0.44);
+  --color-accent: #171717;
+  --color-accent-soft: rgba(23, 23, 23, 0.06);
+  --color-status: #15803d;
+
+  --font-sans: var(--font-geist), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #e6e3dc;
+  --surface: rgba(255, 255, 255, 0.88);
+  --surface-solid: #ffffff;
+  --surface-hover: #ffffff;
+  --border: rgba(23, 23, 23, 0.09);
+  --border-strong: rgba(23, 23, 23, 0.2);
+  --fg: #171717;
+  --fg-muted: rgba(23, 23, 23, 0.6);
+  --fg-subtle: rgba(23, 23, 23, 0.44);
+  --accent: #171717;
+  --accent-soft: rgba(23, 23, 23, 0.06);
+  --status: #15803d;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #e4e2dc;
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(
+    180deg,
+    #e2e1db 0%,
+    #e8e5db 38%,
+    #efe7d1 76%,
+    #f3e8cc 100%
+  );
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: #171717;
+  color: #f3e8cc;
+}
+
+/* Soft floating white radial glow behind hero headline */
+.spatial-halo {
+  background: radial-gradient(
+    ellipse 52% 46% at 50% 50%,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.28) 45%,
+    transparent 76%
+  );
+}
+
+/* Organic translucent cloud glow */
+.spatial-cloud {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.16) 55%,
+    transparent 75%
+  );
+  filter: blur(22px);
+}
+
+/* Tactile dark-scrimmed featured card */
+.spatial-dark-card {
+  background: linear-gradient(180deg, #222326 0%, #121315 58%, #0c0d0e 100%);
+  box-shadow:
+    0 24px 50px -24px rgba(23, 23, 23, 0.35),
+    0 1px 0 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+/* Crisp floating white HUD pill / circle */
+.hud-pill {
+  background-color: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 10px 30px -10px rgba(23, 23, 23, 0.16),
+    0 0 0 1px rgba(23, 23, 23, 0.06);
+}
+
+/* Gentle spatial squircle float */
+@keyframes squircle-float-a {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes squircle-float-b {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(9px);
+  }
+}
+
+.float-a {
+  animation: squircle-float-a 6.5s ease-in-out infinite;
+}
+
+.float-b {
+  animation: squircle-float-b 7.4s ease-in-out infinite;
+}
+
+/* Refined focus visibility */
+:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+
+/* Subtle warm scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 23, 23, 0.18);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(23, 23, 23, 0.34);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .float-a,
+  .float-b {
+    animation: none;
+  }
+}
+
+/*
+ * From Uiverse.io by alexroumi - https://uiverse.io/alexroumi/shy-sloth-91
+ * MIT License, Copyright (c) alexroumi (Alexander Roumeliotis)
+ * Scoped as .uiverse-shy-sloth-btn to avoid colliding with existing buttons.
+ */
+.uiverse-shy-sloth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 15px 25px;
+  border: unset;
+  border-radius: 15px;
+  color: #212121;
+  z-index: 1;
+  background: #e8e8e8;
+  position: relative;
+  font-weight: 1000;
+  font-size: 17px;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-box-shadow: 4px 8px 19px -3px rgba(0, 0, 0, 0.27);
+  box-shadow: 4px 8px 19px -3px rgba(0, 0, 0, 0.27);
+  transition: all 250ms;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.uiverse-shy-sloth-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 0;
+  border-radius: 15px;
+  background-color: #212121;
+  z-index: -1;
+  -webkit-box-shadow: 4px 8px 19px -3px rgba(0, 0, 0, 0.27);
+  box-shadow: 4px 8px 19px -3px rgba(0, 0, 0, 0.27);
+  transition: all 250ms;
+}
+
+.uiverse-shy-sloth-btn:hover {
+  color: #e8e8e8;
+}
+
+.uiverse-shy-sloth-btn:hover::before {
+  width: 100%;
+}
+
+.uiverse-shy-sloth-btn:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 3px;
+}
+
+/*
+ * From Uiverse.io by Yaya12085 - https://uiverse.io/Yaya12085/rude-mouse-79
+ * MIT License, Copyright (c) Yaya12085 (Yaya Mohamed)
+ * Scoped class names to avoid colliding with existing styles.
+ */
+.uiverse-rude-mouse-radio {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: 0.5rem;
+  background-color: #eee;
+  box-sizing: border-box;
+  box-shadow: 0 0 0px 1px rgba(0, 0, 0, 0.06);
+  padding: 0.25rem;
+  width: 300px;
+  max-width: 100%;
+  font-size: 14px;
+}
+
+.uiverse-rude-mouse-option {
+  flex: 1 1 auto;
+  text-align: center;
+}
+
+.uiverse-rude-mouse-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.uiverse-rude-mouse-name {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  border: none;
+  padding: 0.5rem 0;
+  color: rgba(51, 65, 85, 1);
+  transition: all 0.15s ease-in-out;
+  user-select: none;
+}
+
+.uiverse-rude-mouse-option input:checked + .uiverse-rude-mouse-name {
+  background-color: #fff;
+  font-weight: 600;
+}
+
+.uiverse-rude-mouse-option input:focus-visible + .uiverse-rude-mouse-name {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
