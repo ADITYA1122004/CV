@@ -66,6 +66,7 @@ import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { SpotlightCard } from "@/components/SpotlightCard";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { LiveClock } from "@/components/LiveClock";
+import TechText from "@/components/TechText";
 
 /* Chapter scroll stops [0..1] across a punchy 420vh travelling track */
 const CHAPTERS = [
@@ -765,28 +766,36 @@ export function SpatialJourney({ fallback }: SpatialJourneyProps) {
               </div>
 
               <div className="relative z-10 mx-auto max-w-3xl">
-              <h1 className="text-[48px] leading-[1.03] font-bold tracking-[-0.04em] text-[#171717] md:text-[66px] lg:text-[78px] xl:text-[88px]">
-                <span className="block overflow-hidden pb-1">
-                  <motion.span
-                    className="block"
-                    initial={{ y: "105%", opacity: 0 }}
-                    animate={{ y: "0%", opacity: 1 }}
-                    transition={{ duration: 0.72, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    {SITE_CONFIG.name} builds
-                  </motion.span>
-                </span>
-                <span className="block overflow-hidden pb-2">
-                  <motion.span
-                    className="block"
-                    initial={{ y: "105%", opacity: 0 }}
-                    animate={{ y: "0%", opacity: 1 }}
-                    transition={{ duration: 0.72, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    useful web &amp; AI.
-                  </motion.span>
-                </span>
-              </h1>
+                {/* Interactive React Bits TechText for Name ONLY, above all content */}
+                <div className="mx-auto mb-1 h-[120px] w-full max-w-[660px] md:h-[148px] lg:h-[168px]">
+                  <TechText
+                    text={SITE_CONFIG.name}
+                    fontWeight={600}
+                    fontSize={140}
+                    letterSpacing={-0.05}
+                    color="#171717"
+                    accentColor="#171717"
+                    reveal="letter"
+                    dashLength={4}
+                    dashGap={2}
+                    specks={15}
+                    intro="type"
+                    introDuration={1.3}
+                    clickKick
+                    draggable
+                    guides={false}
+                    sweep
+                  />
+                </div>
+
+                <motion.h1
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.65, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="text-2xl leading-[1.15] font-bold tracking-[-0.03em] text-[#171717] md:text-3xl lg:text-[38px]"
+                >
+                  Building useful web &amp; AI.
+                </motion.h1>
 
               <motion.p
                 initial={{ opacity: 0, y: 16 }}

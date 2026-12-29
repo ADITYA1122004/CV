@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { EDUCATION, SITE_CONFIG } from "@/data/portfolio";
 import { SlideButton } from "@/components/SlideButton";
+import TechText from "@/components/TechText";
 
 const CHAPTERS = [
   { id: "intro", label: "Start" },
@@ -325,28 +326,36 @@ export function HeroShowcase() {
         }
         className="relative z-10 mx-auto max-w-3xl text-center will-change-transform"
       >
-        <h1 className="text-[48px] leading-[1.04] font-bold tracking-[-0.04em] text-[#171717] sm:text-[72px] lg:text-[84px]">
-          <span className="block overflow-hidden pb-1">
-            <motion.span
-              className="block"
-              initial={prefersReducedMotion ? false : { y: "105%", opacity: 0 }}
-              animate={{ y: "0%", opacity: 1 }}
-              transition={{ duration: 0.72, delay: 0.05, ease: HERO_EASE }}
-            >
-              {SITE_CONFIG.name} builds
-            </motion.span>
-          </span>
-          <span className="block overflow-hidden pb-2">
-            <motion.span
-              className="block"
-              initial={prefersReducedMotion ? false : { y: "105%", opacity: 0 }}
-              animate={{ y: "0%", opacity: 1 }}
-              transition={{ duration: 0.72, delay: 0.16, ease: HERO_EASE }}
-            >
-              useful web &amp; AI.
-            </motion.span>
-          </span>
-        </h1>
+        {/* Interactive React Bits TechText for Name ONLY, above content */}
+        <div className="mx-auto mb-1 h-[96px] w-full max-w-[540px] sm:h-[132px]">
+          <TechText
+            text={SITE_CONFIG.name}
+            fontWeight={600}
+            fontSize={132}
+            letterSpacing={-0.05}
+            color="#171717"
+            accentColor="#171717"
+            reveal="letter"
+            dashLength={4}
+            dashGap={2}
+            specks={15}
+            intro="type"
+            introDuration={1.3}
+            clickKick
+            draggable
+            guides={false}
+            sweep
+          />
+        </div>
+
+        <motion.h1
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.62, delay: 0.16, ease: HERO_EASE }}
+          className="text-2xl leading-[1.15] font-bold tracking-[-0.03em] text-[#171717] sm:text-4xl"
+        >
+          Building useful web &amp; AI.
+        </motion.h1>
 
         <motion.p
           initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
