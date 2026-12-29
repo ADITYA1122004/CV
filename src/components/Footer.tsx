@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import { SITE_CONFIG } from "@/data/portfolio";
 import { LiveClock } from "@/components/LiveClock";
 
 export function Footer() {
+  const pathname = usePathname();
   const year = new Date().getFullYear();
 
   const scrollToTop = () => {
@@ -13,7 +15,11 @@ export function Footer() {
   };
 
   return (
-    <footer className="px-5 pt-6 pb-20 sm:px-8 sm:pb-12">
+    <footer
+      className={`px-5 pt-6 pb-20 sm:px-8 sm:pb-12 ${
+        pathname === "/" ? "lg:hidden" : ""
+      }`}
+    >
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 border-t border-black/[0.08] pt-6 text-xs text-[var(--fg-subtle)] sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
           <span className="font-medium text-[#171717]">

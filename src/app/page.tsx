@@ -7,20 +7,20 @@ import { SkillsSection } from "@/components/SkillsSection";
 import { ContactSection } from "@/components/ContactSection";
 import { Reveal } from "@/components/Reveal";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
+import { SpatialJourney } from "@/components/SpatialJourney";
 
 export default function HomePage() {
   const totalSkills = SKILL_GROUPS.reduce((sum, g) => sum + g.skills.length, 0);
 
-  return (
+  const linearFallback = (
     <div className="relative">
-      {/* Centered Spatial Hero with floating squircles & dot rail */}
       <HeroShowcase />
 
-      {/* Metric Callout Trio (Carnevale-style crisp white bento cards) */}
+      {/* Metric Callout Trio */}
       <section className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Reveal>
-            <div className="h-full rounded-[20px] border border-black/[0.06] bg-white/88 p-6 shadow-[0_12px_30px_-20px_rgba(23,23,23,0.16)] backdrop-blur-sm transition-transform duration-300 hover:-translate-y-1 hover:bg-white">
+            <div className="h-full rounded-[20px] border border-black/[0.06] bg-white/88 p-6 shadow-[0_12px_30px_-20px_rgba(23,23,23,0.16)] backdrop-blur-sm">
               <div className="text-4xl font-bold tracking-[-0.04em] text-[#171717] tabular-nums sm:text-5xl">
                 <AnimatedCounter value={Number(EDUCATION.scoreValue)} decimals={2} />
               </div>
@@ -34,7 +34,7 @@ export default function HomePage() {
           </Reveal>
 
           <Reveal delay={0.07}>
-            <div className="h-full rounded-[20px] border border-black/[0.06] bg-white/88 p-6 shadow-[0_12px_30px_-20px_rgba(23,23,23,0.16)] backdrop-blur-sm transition-transform duration-300 hover:-translate-y-1 hover:bg-white">
+            <div className="h-full rounded-[20px] border border-black/[0.06] bg-white/88 p-6 shadow-[0_12px_30px_-20px_rgba(23,23,23,0.16)] backdrop-blur-sm">
               <div className="text-4xl font-bold tracking-[-0.04em] text-[#171717] tabular-nums sm:text-5xl">
                 <AnimatedCounter value={EXPERIENCE.length} padStart={2} />
               </div>
@@ -48,7 +48,7 @@ export default function HomePage() {
           </Reveal>
 
           <Reveal delay={0.14}>
-            <div className="h-full rounded-[20px] border border-black/[0.06] bg-white/88 p-6 shadow-[0_12px_30px_-20px_rgba(23,23,23,0.16)] backdrop-blur-sm transition-transform duration-300 hover:-translate-y-1 hover:bg-white">
+            <div className="h-full rounded-[20px] border border-black/[0.06] bg-white/88 p-6 shadow-[0_12px_30px_-20px_rgba(23,23,23,0.16)] backdrop-blur-sm">
               <div className="text-4xl font-bold tracking-[-0.04em] text-[#171717] tabular-nums sm:text-5xl">
                 <AnimatedCounter value={totalSkills} />
               </div>
@@ -63,13 +63,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Projects: dark-scrimmed 2-column portrait cards + Uiverse SegmentedRadio */}
       <WorkSection />
-
-      {/* Skills: pastel squircle bento cards with icons */}
       <SkillsSection />
 
-      {/* Experience & Education: Crisp white rounded 3-column tabular ledger */}
+      {/* Experience & Education tabular ledger */}
       <section
         id="experience"
         className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24"
@@ -97,7 +94,7 @@ export default function HomePage() {
               {EXPERIENCE.map((item) => (
                 <div
                   key={item.company}
-                  className="grid grid-cols-1 gap-3 px-6 py-7 transition-colors hover:bg-black/[0.015] md:grid-cols-[220px_1fr_170px] md:items-start md:gap-8 md:px-8"
+                  className="grid grid-cols-1 gap-3 px-6 py-7 md:grid-cols-[220px_1fr_170px] md:items-start md:gap-8 md:px-8"
                 >
                   <div>
                     <div className="text-base font-semibold text-[#171717]">
@@ -107,7 +104,6 @@ export default function HomePage() {
                       {item.role}
                     </div>
                   </div>
-
                   <div className="space-y-2.5">
                     <p className="text-sm leading-relaxed text-[#171717]/80">
                       {item.summary}
@@ -120,18 +116,7 @@ export default function HomePage() {
                         </li>
                       ))}
                     </ul>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {item.stack.map((tech) => (
-                        <span
-                          key={tech}
-                          className="rounded-md bg-[#f2efe8] px-2 py-0.5 font-mono text-[10.5px] text-[#171717]/75"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
                   </div>
-
                   <div className="font-mono text-xs text-[var(--fg-subtle)] tabular-nums md:text-right">
                     <div>{item.period}</div>
                     <div className="mt-1 text-[11px]">{item.duration}</div>
@@ -139,10 +124,9 @@ export default function HomePage() {
                 </div>
               ))}
 
-              {/* Education row */}
               <div
                 id="education"
-                className="grid grid-cols-1 gap-3 px-6 py-7 transition-colors hover:bg-black/[0.015] md:grid-cols-[220px_1fr_170px] md:items-start md:gap-8 md:px-8"
+                className="grid grid-cols-1 gap-3 px-6 py-7 md:grid-cols-[220px_1fr_170px] md:items-start md:gap-8 md:px-8"
               >
                 <div className="flex items-start gap-2.5">
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#f3e8cc] text-[#171717]">
@@ -157,23 +141,9 @@ export default function HomePage() {
                     </div>
                   </div>
                 </div>
-
-                <div>
-                  <div className="text-sm font-medium text-[#171717]">
-                    {EDUCATION.degree} — {EDUCATION.field}
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {EDUCATION.focus.map((topic) => (
-                      <span
-                        key={topic}
-                        className="rounded-md bg-[#f2efe8] px-2 py-0.5 font-mono text-[10.5px] text-[#171717]/75"
-                      >
-                        {topic}
-                      </span>
-                    ))}
-                  </div>
+                <div className="text-sm font-medium text-[#171717]">
+                  {EDUCATION.degree} — {EDUCATION.field}
                 </div>
-
                 <div className="font-mono text-xs text-[#171717] tabular-nums md:text-right">
                   <span className="inline-flex rounded-full bg-[#171717] px-3 py-1 text-[11px] font-semibold text-white">
                     {EDUCATION.scoreLabel} {EDUCATION.scoreValue}
@@ -198,8 +168,9 @@ export default function HomePage() {
         </Reveal>
       </section>
 
-      {/* Contact */}
       <ContactSection />
     </div>
   );
+
+  return <SpatialJourney fallback={linearFallback} />;
 }

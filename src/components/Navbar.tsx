@@ -121,6 +121,15 @@ export function Navbar() {
               >
                 <Link
                   href="/#contact"
+                  onClick={(e) => {
+                    if (pathname === "/" && window.innerWidth >= 1024) {
+                      e.preventDefault();
+                      setMenuOpen(false);
+                      window.dispatchEvent(
+                        new CustomEvent("spatial-jump", { detail: "contact" })
+                      );
+                    }
+                  }}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[#171717] transition-colors hover:bg-black/[0.06]"
                 >
                   <Mail className="h-4 w-4 text-[#171717]/60" />
@@ -188,6 +197,14 @@ export function Navbar() {
         >
           <Link
             href="/#contact"
+            onClick={(e) => {
+              if (pathname === "/" && window.innerWidth >= 1024) {
+                e.preventDefault();
+                window.dispatchEvent(
+                  new CustomEvent("spatial-jump", { detail: "contact" })
+                );
+              }
+            }}
             className="hud-pill relative flex h-12 w-12 items-center justify-center rounded-full text-[#171717]"
             aria-label="Go to contact section"
             title="Get in touch"
